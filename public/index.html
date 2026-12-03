@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>BÍLÍ VLCI — Mini App</title>
+<meta name="description" content="Батальон территориальной обороны «Белые волки» — FIA, Arma Reforger, Эверон, 1989.">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="stylesheet" href="app.css">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+
+<header class="tg-top">
+  <img src="assets/emblem.png" alt="BÍLÍ VLCI" width="32" height="32">
+  <p class="tg-title">Bílí Vlci</p>
+  <div class="tg-lang">
+    <button class="lang-btn" data-lang="ru" aria-pressed="true">RU</button>
+    <button class="lang-btn" data-lang="cz" aria-pressed="false">CZ</button>
+  </div>
+</header>
+
+<main>
+  <section class="screen" data-screen="home">
+    <div class="hero-card">
+      <img src="assets/img/hero.jpg" alt="Знамя батальона">
+      <div class="hero-grad"></div>
+      <div class="hero-txt">
+        <p class="h-kicker"><span data-i18n="hero.l1a">Батальон</span> <span data-i18n="hero.l1b">Территориальной обороны</span></p>
+        <h1>« Bílí Vlci »</h1>
+        <p class="h-motto" data-i18n="hero.motto">Kdož jsou boží bojovníci, boj se nebojte</p>
+        <p class="h-attr" data-i18n="hero.attr">Гуситский военный гимн · XV в.</p>
+      </div>
+    </div>
+
+    <div class="blk">
+      <h2 class="blk-h" data-i18n="about.title">О батальоне</h2>
+      <p class="meta" data-i18n="about.meta">FIA · 1989 · Эверон</p>
+      <p class="body" data-i18n="about.lead">Батальон территориальной обороны «Белые волки» — подразделение фракции FIA в Arma Reforger.</p>
+    </div>
+
+    <div class="blk">
+      <h2 class="blk-h" data-i18n="command.title">Командование</h2>
+      <div class="officers-row">
+        <article class="off-card"><img src="assets/shield.png" alt=""><h3 data-i18n="off.ratnik.name">Ратник</h3><p data-i18n="off.ratnik.role">Командир штурмового взвода</p></article>
+        <article class="off-card"><img src="assets/shield.png" alt=""><h3 data-i18n="off.mojahed.name">Моджахед</h3><p data-i18n="off.mojahed.role">Командир взвода</p></article>
+        <article class="off-card"><img src="assets/shield.png" alt=""><h3 data-i18n="off.zhigalov.name">Жигалов</h3><p data-i18n="off.zhigalov.role">Командир стройвзвода</p></article>
+        <article class="off-card"><img src="assets/shield.png" alt=""><h3 data-i18n="off.slepoy.name">Слепой</h3><p data-i18n="off.slepoy.role">Командир механизированного взвода</p></article>
+      </div>
+    </div>
+
+    <div class="blk">
+      <h2 class="blk-h" data-i18n="platoons.title">Взводы</h2>
+      <div class="unit-list">
+        <div class="unit-row"><img src="assets/shield.png" alt=""><div><h3 data-i18n="pl.1.h">Взвод «Моджахед»</h3><p data-i18n="pl.1.p">Пехотный взвод батальона.</p></div><span class="u-num">01</span></div>
+        <div class="unit-row"><img src="assets/shield.png" alt=""><div><h3 data-i18n="pl.2.h">Стройвзвод «Жигалов»</h3><p data-i18n="pl.2.p">Строй, подготовка и слаженность.</p></div><span class="u-num">02</span></div>
+        <div class="unit-row"><img src="assets/shield.png" alt=""><div><h3 data-i18n="pl.3.h">Штурмвзвод «Ратник»</h3><p data-i18n="pl.3.p">Штурм укреплений и населённых пунктов.</p></div><span class="u-num">03</span></div>
+        <div class="unit-row"><img src="assets/shield.png" alt=""><div><h3 data-i18n="pl.4.h">Мехвзвод «Слепой»</h3><p data-i18n="pl.4.p">БТР, грузовики и огневая поддержка.</p></div><span class="u-num">04</span></div>
+        <div class="unit-row"><img src="assets/shield.png" alt=""><div><h3 data-i18n="pl.5.h">Взводы обеспечения</h3><p data-i18n="pl.5.p">Тыл, связь и прочие взводы, нужные для работы батальона.</p></div><span class="u-num">05</span></div>
+      </div>
+    </div>
+
+    <div class="blk">
+      <h2 class="blk-h" data-i18n="allies.title">Союзники</h2>
+      <figure class="ally-card"><img src="assets/img/08.jpg" alt=""><figcaption data-i18n="allies.cap">Колгуевцы и наши бойцы · остров Эверон</figcaption></figure>
+      <p class="body" data-i18n="allies.lead">Братья по оружию: Армия Освобождения Колгуева ведёт свою войну на острове Колгуев.</p>
+    </div>
+
+    <div class="blk">
+      <h2 class="blk-h" data-i18n="chronicle.title">Хроника</h2>
+      <div class="shots">
+        <figure><img src="assets/img/01.jpg" alt="" loading="lazy"><figcaption data-i18n="chr.1">Расчёт Д-30 на позиции · Эверон</figcaption></figure>
+        <figure><img src="assets/img/09.jpg" alt="" loading="lazy"><figcaption data-i18n="chr.2">Подбитый БТР противника</figcaption></figure>
+        <figure><img src="assets/img/03.jpg" alt="" loading="lazy"><figcaption data-i18n="chr.3">Строй перед отправкой на задачу</figcaption></figure>
+        <figure><img src="assets/img/10.jpg" alt="" loading="lazy"><figcaption data-i18n="chr.4">Привал у костра между боями</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" data-screen="join">
+    <h1 class="page-h" data-i18n="join.title">Как вступить</h1>
+    <p class="body" data-i18n="join.lead">Формального набора у батальона нет. Чтобы вступить — просто заходи на сервер и вставай в строй.</p>
+    <div class="steps">
+      <div class="step-card"><span class="n">1</span><div><h3 data-i18n="step.1.h">Запусти Arma Reforger</h3><p data-i18n="step.1.p">Чистая игра без модов: сервер vanilla.</p></div></div>
+      <div class="step-card"><span class="n">2</span><div><h3 data-i18n="step.2.h">Подключись к серверу</h3><p data-i18n="step.2.p">ARMA-RUSSIAN.RU, сервер [RU] #1 — Vanilla Conflict, Everon.</p></div></div>
+      <div class="step-card"><span class="n">3</span><div><h3 data-i18n="step.3.h">Заходи в Telegram</h3><p data-i18n="step.3.p">Канал батальона t.me/BV_army: связь, расписание, приказы.</p></div></div>
+    </div>
+    <div class="server-card">
+      <p class="name">Arma-Russian.ru</p>
+      <p class="meta" data-i18n="server.meta">[RU] #1 · Vanilla Conflict · Everon · Russian server</p>
+      <button class="copy-btn" id="copy-server" data-i18n="join.copy">Скопировать адрес</button>
+    </div>
+    <div class="blk">
+      <h2 class="blk-h" data-i18n="faq.title">FAQ</h2>
+      <div class="faq">
+        <details><summary><span data-i18n="faq.1.q">Нужен ли опыт и подготовка?</span><span class="pm"></span></summary><p data-i18n="faq.1.a">Нет. Всему научим в строю — главное желание и дисциплина.</p></details>
+        <details><summary><span data-i18n="faq.2.q">Какие моды нужны?</span><span class="pm"></span></summary><p data-i18n="faq.2.a">Сервер vanilla: моды не требуются, достаточно чистой Arma Reforger.</p></details>
+        <details><summary><span data-i18n="faq.3.q">Где расписание сборов?</span><span class="pm"></span></summary><p data-i18n="faq.3.a">Актуальное расписание публикуется в Telegram-канале батальона.</p></details>
+        <details><summary><span data-i18n="faq.4.q">Как связаться с командованием?</span><span class="pm"></span></summary><p data-i18n="faq.4.a">Через Telegram-канал t.me/BV_army.</p></details>
+        <details><summary><span data-i18n="faq.5.q">За кого воюет батальон?</span><span class="pm"></span></summary><p data-i18n="faq.5.a">За FIA на Эвероне. 1989 год по лору игры.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" data-screen="gallery">
+    <h1 class="page-h" data-i18n="gallery.title">Галерея</h1>
+    <p class="body" data-i18n="gallery.lead">Кадры с острова Эверон и атрибуты батальона.</p>
+    <div class="gal">
+      <figure><img src="assets/img/05.jpg" alt="" loading="lazy"><figcaption data-i18n="g.05">Знамя батальона</figcaption></figure>
+      <figure><img src="assets/img/01.jpg" alt="" loading="lazy"><figcaption data-i18n="g.01">Жигалов и расчёт Д-30</figcaption></figure>
+      <figure><img src="assets/img/02.jpg" alt="" loading="lazy"><figcaption data-i18n="g.02">Боец с выстрелом РПГ</figcaption></figure>
+      <figure><img src="assets/img/09.jpg" alt="" loading="lazy"><figcaption data-i18n="g.09">Салют над подбитым БТР</figcaption></figure>
+      <figure><img src="assets/img/08.jpg" alt="" loading="lazy"><figcaption data-i18n="g.08">Раненые и союзники с Колгуева</figcaption></figure>
+      <figure><img src="assets/img/03.jpg" alt="" loading="lazy"><figcaption data-i18n="g.03">Строй с плакатами</figcaption></figure>
+      <figure><img src="assets/img/04.jpg" alt="" loading="lazy"><figcaption data-i18n="g.04">Последнее слово перед задачей</figcaption></figure>
+      <figure><img src="assets/img/10.jpg" alt="" loading="lazy"><figcaption data-i18n="g.10">Привал</figcaption></figure>
+      <figure><img src="assets/img/11.jpg" alt="" loading="lazy"><figcaption data-i18n="g.11">Учения по обращению с РПГ</figcaption></figure>
+      <figure class="pad"><img src="assets/emblem.png" alt="" loading="lazy"><figcaption data-i18n="g.06">Герб батальона</figcaption></figure>
+      <figure class="pad"><img src="assets/img/07.jpg" alt="" loading="lazy"><figcaption data-i18n="g.07">Герб · ночной вариант</figcaption></figure>
+      <figure class="pad"><img src="assets/shield.png" alt="" loading="lazy"><figcaption data-i18n="g.12">Щит «Bílí Vlci»</figcaption></figure>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button class="tab" data-go="home">
+    <svg viewBox="0 0 24 24"><path d="M12 3 4 9v12h5v-7h6v7h5V9z"/></svg>
+    <span data-i18n="nav.home">Главная</span>
+  </button>
+  <button class="tab" data-go="join">
+    <svg viewBox="0 0 24 24"><path d="M12 2 3 6v6c0 5 3.8 8.4 9 10 5.2-1.6 9-5 9-10V6zm-1 13-3-3 1.4-1.4L11 12.2l4.6-4.6L17 9z"/></svg>
+    <span data-i18n="nav.join">Вступить</span>
+  </button>
+  <button class="tab" data-go="gallery">
+    <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zm2 2v10l3-3 3 3 4-4 2 2V6zm3 2a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg>
+    <span data-i18n="nav.gallery">Галерея</span>
+  </button>
+</nav>
+
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
