@@ -31,7 +31,7 @@ jobs:
               "name": "bvarmy-bot",
               "ownerId": "'"$OWNER"'",
               "serviceDetails": {
-                "repo": "https://github.com/RatNikSrb/bvarmy-bot",
+                "repoUrl": "https://github.com/RatNikSrb/bvarmy-bot",
                 "branch": "main",
                 "runtime": "node",
                 "region": "frankfurt",
