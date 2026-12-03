@@ -30,21 +30,25 @@ jobs:
               "type": "web_service",
               "name": "bvarmy-bot",
               "ownerId": "'"$OWNER"'",
-              "repoUrl": "https://github.com/RatNikSrb/bvarmy-bot",
-              "branch": "main",
-              "runtime": "node",
-              "region": "frankfurt",
-              "plan": "free",
-              "buildCommand": "npm install",
-              "startCommand": "node bot.js",
-              "healthCheckPath": "/healthz",
-              "autoDeploy": "yes",
-              "envVars": [
-                { "key": "BOT_TOKEN", "value": "${{ secrets.RENDER_BOT_TOKEN }}", "type": "envVar" },
-                { "key": "MINIAPP_URL", "value": "https://ratniksrb.github.io/bvarmy-app/", "type": "envVar" }
-              ]
+              "serviceDetails": {
+                "repoUrl": "https://github.com/RatNikSrb/bvarmy-bot",
+                "branch": "main",
+                "runtime": "node",
+                "region": "frankfurt",
+                "plan": "free",
+                "buildCommand": "npm install",
+                "startCommand": "node bot.js",
+                "healthCheckPath": "/healthz",
+                "autoDeploy": "yes",
+                "envVars": [
+                  { "key": "BOT_TOKEN", "value": "${{ secrets.RENDER_BOT_TOKEN }}", "type": "envVar" },
+                  { "key": "MINIAPP_URL", "value": "https://ratniksrb.github.io/bvarmy-app/", "type": "envVar" }
+                ]
+              }
             }' | tee resp.json
-          jq '.service.id, .service.name' resp.json
+          SID=$(jq -r '.service.id // ""' resp.json)
+          if [ -z "$SID" ] || [ "$SID" = "null" ]; then echo "CREATE FAILED:"; cat resp.json; exit 1; fi
+          echo "created service id=$SID"
       - name: Wait until live
         run: |
           SID="${{ steps.existing.outputs.id }}"
