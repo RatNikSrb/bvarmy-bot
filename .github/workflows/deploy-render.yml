@@ -1,0 +1,45 @@
+name: Create Render service
+on:
+  workflow_dispatch:
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check existing
+        id: existing
+        run: |
+          EXIST=$(curl -s -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" "https://api.render.com/v1/services?limit=25" | jq -r '[.[] | select(.service.name=="bvarmy-bot")][0].service.id // ""')
+          echo "id=$EXIST" >> "$GITHUB_OUTPUT"
+          echo "existing=$EXIST"
+      - name: Create service
+        if: steps.existing.outputs.id == ''
+        run: |
+          OWNER=$(curl -s -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" https://api.render.com/v1/owners | jq -r '.[0].id')
+          echo "owner=$OWNER"
+          curl -sS -X POST https://api.render.com/v1/services \
+            -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" \
+            -H "Content-Type: application/json" \
+            -d '{
+              "type": "web",
+              "name": "bvarmy-bot",
+              "ownerId": "'"$OWNER"'",
+              "repoUrl": "https://github.com/RatNikSrb/bvarmy-bot",
+              "branch": "main",
+              "runtime": "node",
+              "region": "frankfurt",
+              "plan": "free",
+              "buildCommand": "npm install",
+              "startCommand": "node bot.js",
+              "healthCheckPath": "/healthz",
+              "autoDeploy": "yes",
+              "envVars": [
+                { "key": "BOT_TOKEN", "value": "${{ secrets.RENDER_BOT_TOKEN }}", "type": "envVar" },
+                { "key": "MINIAPP_URL", "value": "https://ratniksrb.github.io/bvarmy-app/", "type": "envVar" }
+              ]
+            }' | tee resp.json
+          jq '.service.id, .service.name' resp.json
+      - name: Wait for build and report
+        run: |
+          sleep 60
+          curl -s -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" "https://api.render.com/v1/services?limit=25" \
+            | jq '.[] | select(.service.name=="bvarmy-bot") | .service | {id, name, url, serviceDetails}'
