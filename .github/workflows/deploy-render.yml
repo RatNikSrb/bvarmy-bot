@@ -27,7 +27,7 @@ jobs:
             -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" \
             -H "Content-Type: application/json" \
             -d '{
-              "type": "web",
+              "type": "web_service",
               "name": "bvarmy-bot",
               "ownerId": "'"$OWNER"'",
               "repoUrl": "https://github.com/RatNikSrb/bvarmy-bot",
