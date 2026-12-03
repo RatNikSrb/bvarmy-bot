@@ -21,7 +21,7 @@ jobs:
       - name: Create service
         if: steps.existing.outputs.id == ''
         run: |
-          OWNER=$(curl -s -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" https://api.render.com/v1/owners | jq -r '.[0].id')
+          OWNER=$(curl -s -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" https://api.render.com/v1/owners | jq -r '.[0].owner.id')
           echo "owner=$OWNER"
           curl -sS -X POST https://api.render.com/v1/services \
             -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" \
@@ -45,8 +45,20 @@ jobs:
               ]
             }' | tee resp.json
           jq '.service.id, .service.name' resp.json
-      - name: Wait for build and report
+      - name: Wait until live
         run: |
-          sleep 60
-          curl -s -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" "https://api.render.com/v1/services?limit=25" \
-            | jq '.[] | select(.service.name=="bvarmy-bot") | .service | {id, name, url, serviceDetails}'
+          SID="${{ steps.existing.outputs.id }}"
+          if [ -z "$SID" ]; then SID=$(jq -r '.service.id' resp.json); fi
+          echo "service id: $SID"
+          for i in $(seq 1 30); do
+            sleep 20
+            ST=$(curl -s -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" "https://api.render.com/v1/services/$SID" | jq -r '.service.serviceDetails.status // "?"')
+            echo "attempt $i status=$ST"
+            if [ "$ST" = "live" ]; then break; fi
+          done
+          curl -s -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" "https://api.render.com/v1/services/$SID" | jq '.service | {id, name, url, status: .serviceDetails.status}'
+      - name: Deploy logs
+        run: |
+          SID="${{ steps.existing.outputs.id }}"
+          if [ -z "$SID" ]; then SID=$(jq -r '.service.id' resp.json); fi
+          curl -s -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" "https://api.render.com/v1/services/$SID/logs?limit=200" | jq -r '.[]?.line // empty' | tail -40
