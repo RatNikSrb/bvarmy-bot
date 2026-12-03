@@ -1,0 +1,29 @@
+name: Debug Render docs fields
+on:
+  workflow_dispatch:
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Grep docs
+        run: |
+          curl -s --max-time 30 "https://render.com/docs/api" -o docs.html
+          echo "bytes: $(wc -c < docs.html)"
+          echo "=== repo-ish tokens ==="
+          grep -oE '"[a-zA-Z_]*repo[a-zA-Z_]*"' docs.html | sort | uniq -c | head -20
+          grep -oE '[a-zA-Z_]*[Rr]epo[a-zA-Z_]*' docs.html | sort | uniq -c | sort -rn | head -20
+          echo "=== serviceDetails block ==="
+          grep -o 'serviceDetails[^}]*' docs.html | head -3
+          echo "=== create-service sample ==="
+          python3 - <<'EOF'
+          import re
+          html = open('docs.html', encoding='utf-8', errors='ignore').read()
+          i = html.find('web_service')
+          while i != -1 and i < len(html):
+              seg = html[max(0,i-200):i+1500]
+              if 'repo' in seg:
+                  print(re.sub('<[^>]+>', ' ', seg)[:1200])
+                  print('-----')
+                  break
+              i = html.find('web_service', i+1)
+          EOF
