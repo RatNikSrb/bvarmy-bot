@@ -8,6 +8,13 @@ jobs:
       - name: Check existing
         id: existing
         run: |
+          echo "=== RAW /v1/owners ==="
+          curl -sS -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" https://api.render.com/v1/owners
+          echo ""
+          echo "=== HTTP code /v1/owners ==="
+          curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" https://api.render.com/v1/owners
+          echo "=== HTTP code /v1/services ==="
+          curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" "https://api.render.com/v1/services?limit=25"
           EXIST=$(curl -s -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" "https://api.render.com/v1/services?limit=25" | jq -r '[.[] | select(.service.name=="bvarmy-bot")][0].service.id // ""')
           echo "id=$EXIST" >> "$GITHUB_OUTPUT"
           echo "existing=$EXIST"
