@@ -5,17 +5,40 @@ jobs:
   create:
     runs-on: ubuntu-latest
     steps:
+      - name: Probe spec
+        run: |
+          curl -s --max-time 60 "https://api-docs.render.com/openapi/render-public-api-1.json" -o spec.json
+          python3 - <<'EOF'
+          import json
+          spec = json.load(open('spec.json'))
+          print('BLUEPRINT PATHS:', [p for p in spec.get('paths', {}) if 'blueprint' in p.lower()])
+          props = spec['paths']['/services']['post']['requestBody']['content']['application/json']['schema']
+          while '$ref' in props:
+              node = spec
+              for part in props['$ref'].lstrip('#/').split('/'):
+                  node = node[part]
+              props = node
+          p = props['properties']
+          for f in ('repo', 'branch', 'autoDeploy', 'envVars', 'type'):
+              print('--- FIELD', f, '---')
+              print(json.dumps(p.get(f), ensure_ascii=False)[:900])
+          sd = p.get('serviceDetails', {})
+          for sub in sd.get('oneOf', sd.get('anyOf', [])):
+              node = sub
+              while '$ref' in node:
+                  n2 = spec
+                  for part in node['$ref'].lstrip('#/').split('/'):
+                      n2 = n2[part]
+                  node = n2
+              if 'healthCheckPath' in node.get('properties', {}):
+                  print('=== WEB_SERVICE VARIANT ===')
+                  print('required:', node.get('required'))
+                  print(json.dumps({k: v for k, v in node['properties'].items()}, ensure_ascii=False)[:3000])
+          EOF
       - name: Check existing
         id: existing
         run: |
-          echo "=== RAW /v1/owners ==="
-          curl -sS -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" https://api.render.com/v1/owners
-          echo ""
-          echo "=== HTTP code /v1/owners ==="
-          curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" https://api.render.com/v1/owners
-          echo "=== HTTP code /v1/services ==="
-          curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" "https://api.render.com/v1/services?limit=25"
-          EXIST=$(curl -s -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" "https://api.render.com/v1/services?limit=25" | jq -r '[.[] | select(.service.name=="bvarmy-bot")][0].service.id // ""')
+          EXIST=$(curl -s -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" "https://api.render.com/v1/services?limit=100" | jq -r '[.[] | select(.service.name=="bvarmy-bot")][0].service.id // ""')
           echo "id=$EXIST" >> "$GITHUB_OUTPUT"
           echo "existing=$EXIST"
       - name: Create service
@@ -23,46 +46,96 @@ jobs:
         run: |
           OWNER=$(curl -s -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" https://api.render.com/v1/owners | jq -r '.[0].owner.id')
           echo "owner=$OWNER"
-          curl -sS -X POST https://api.render.com/v1/services \
-            -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" \
-            -H "Content-Type: application/json" \
-            -d '{
-              "type": "web_service",
-              "name": "bvarmy-bot",
-              "ownerId": "'"$OWNER"'",
-              "serviceDetails": {
-                "repoUrl": "https://github.com/RatNikSrb/bvarmy-bot",
-                "branch": "main",
-                "runtime": "node",
-                "region": "frankfurt",
-                "plan": "free",
-                "buildCommand": "npm install",
-                "startCommand": "node bot.js",
-                "healthCheckPath": "/healthz",
-                "autoDeploy": "yes",
-                "envVars": [
-                  { "key": "BOT_TOKEN", "value": "${{ secrets.RENDER_BOT_TOKEN }}", "type": "envVar" },
-                  { "key": "MINIAPP_URL", "value": "https://ratniksrb.github.io/bvarmy-app/", "type": "envVar" }
-                ]
-              }
-            }' | tee resp.json
-          SID=$(jq -r '.service.id // ""' resp.json)
-          if [ -z "$SID" ] || [ "$SID" = "null" ]; then echo "CREATE FAILED:"; cat resp.json; exit 1; fi
-          echo "created service id=$SID"
+          mk() {
+            cat > "$1"
+          }
+          mk v1.json <<EOF
+          {
+            "type": "web_service", "name": "bvarmy-bot", "ownerId": "$OWNER",
+            "repo": "https://github.com/RatNikSrb/bvarmy-bot",
+            "branch": "main", "autoDeploy": "yes",
+            "envVars": [
+              { "key": "BOT_TOKEN", "value": "${{ secrets.RENDER_BOT_TOKEN }}", "type": "envVar" },
+              { "key": "MINIAPP_URL", "value": "https://ratniksrb.github.io/bvarmy-app/", "type": "envVar" }
+            ],
+            "serviceDetails": {
+              "runtime": "node", "region": "frankfurt", "plan": "free",
+              "healthCheckPath": "/healthz",
+              "envSpecificDetails": { "buildCommand": "npm install", "startCommand": "node bot.js" }
+            }
+          }
+          EOF
+          mk v2.json <<EOF
+          {
+            "type": "web_service", "name": "bvarmy-bot", "ownerId": "$OWNER",
+            "repo": "https://github.com/RatNikSrb/bvarmy-bot",
+            "branch": "main", "autoDeploy": "yes",
+            "runtime": "node", "region": "frankfurt", "plan": "free",
+            "buildCommand": "npm install", "startCommand": "node bot.js",
+            "healthCheckPath": "/healthz",
+            "envVars": [
+              { "key": "BOT_TOKEN", "value": "${{ secrets.RENDER_BOT_TOKEN }}", "type": "envVar" },
+              { "key": "MINIAPP_URL", "value": "https://ratniksrb.github.io/bvarmy-app/", "type": "envVar" }
+            ],
+            "serviceDetails": { "runtime": "node", "region": "frankfurt", "plan": "free" }
+          }
+          EOF
+          mk v3.json <<EOF
+          {
+            "type": "web_service", "name": "bvarmy-bot", "ownerId": "$OWNER",
+            "repo": { "repoUrl": "https://github.com/RatNikSrb/bvarmy-bot", "branch": "main" },
+            "autoDeploy": "yes",
+            "envVars": [
+              { "key": "BOT_TOKEN", "value": "${{ secrets.RENDER_BOT_TOKEN }}", "type": "envVar" },
+              { "key": "MINIAPP_URL", "value": "https://ratniksrb.github.io/bvarmy-app/", "type": "envVar" }
+            ],
+            "serviceDetails": {
+              "runtime": "node", "region": "frankfurt", "plan": "free",
+              "healthCheckPath": "/healthz",
+              "envSpecificDetails": { "buildCommand": "npm install", "startCommand": "node bot.js" }
+            }
+          }
+          EOF
+          for v in v1 v2 v3; do
+            echo "===== trying $v ====="
+            jq -c 'del(.envVars)' $v.json
+            code=$(curl -s -o $v.resp -w "%{http_code}" -X POST https://api.render.com/v1/services \
+              -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" \
+              -H "Content-Type: application/json" -d @$v.json)
+            echo "http=$code"
+            head -c 600 $v.resp; echo ""
+            SID=$(jq -r '.service.id // ""' $v.resp 2>/dev/null)
+            if [ -n "$SID" ] && [ "$SID" != "null" ]; then
+              echo "created service id=$SID via $v"
+              echo "$SID" > sid.txt
+              break
+            fi
+          done
+          test -s sid.txt || { echo "ALL VARIANTS FAILED"; exit 1; }
       - name: Wait until live
         run: |
           SID="${{ steps.existing.outputs.id }}"
-          if [ -z "$SID" ]; then SID=$(jq -r '.service.id' resp.json); fi
+          if [ -z "$SID" ]; then SID=$(cat sid.txt); fi
           echo "service id: $SID"
-          for i in $(seq 1 30); do
-            sleep 20
-            ST=$(curl -s -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" "https://api.render.com/v1/services/$SID" | jq -r '.service.serviceDetails.status // "?"')
+          for i in $(seq 1 40); do
+            sleep 15
+            J=$(curl -s -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" "https://api.render.com/v1/services/$SID")
+            ST=$(echo "$J" | jq -r '.service.serviceDetails.status // .service.status // "?"')
             echo "attempt $i status=$ST"
             if [ "$ST" = "live" ]; then break; fi
           done
-          curl -s -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" "https://api.render.com/v1/services/$SID" | jq '.service | {id, name, url, status: .serviceDetails.status}'
-      - name: Deploy logs
+          echo "$J" | jq '.service | {id, name, url, serviceDetails: {status: .serviceDetails.status, plan: .serviceDetails.plan, region: .serviceDetails.region}}'
+          echo "$J" | jq -r '.service.url // ""' > url.txt
+          echo "LIVE_URL=$(cat url.txt)"
+      - name: Verify webhook via Telegram API
         run: |
-          SID="${{ steps.existing.outputs.id }}"
-          if [ -z "$SID" ]; then SID=$(jq -r '.service.id' resp.json); fi
-          curl -s -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" "https://api.render.com/v1/services/$SID/logs?limit=200" | jq -r '.[]?.line // empty' | tail -40
+          U=$(cat url.txt)
+          echo "render url: $U"
+          for i in $(seq 1 10); do
+            sleep 20
+            echo "--- healthz: $(curl -s -m 20 -o /dev/null -w "%{http_code}" $U/healthz)"
+            W=$(curl -s -m 20 "https://api.telegram.org/bot${{ secrets.RENDER_BOT_TOKEN }}/getWebhookInfo")
+            echo "$W" | jq -c '.result | {url, pending_update_count, last_error_message}' 2>/dev/null || echo "$W" | head -c 300
+            case "$W" in *'"url":"'"$U"'/webhook"'*) echo "WEBHOOK OK"; break;; esac
+          done
+          curl -s -m 20 "https://api.telegram.org/bot${{ secrets.RENDER_BOT_TOKEN }}/getMe" | jq -c '.result | {username, can_send_messages}'
