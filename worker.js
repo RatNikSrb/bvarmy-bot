@@ -8,15 +8,20 @@ const START_TEXT =
 // instance per request would add an extra Telegram API call to every update.
 let bot;
 
-function getBot(env) {
+// Last error seen in this isolate. Only read through ?debug=1, which requires
+// the webhook secret header, so it cannot be abused from outside.
+let lastError = null;
+
+async function getBot(env) {
   if (bot) return bot;
+
   const url = env.MINIAPP_URL;
-  const keyboard = () => new InlineKeyboard().webApp("🐺 BÍLÍ VLCI — приложение", url);
+  const keyboard = new InlineKeyboard().webApp("🐺 BÍLÍ VLCI — приложение", url);
 
-  bot = new Bot(env.BOT_TOKEN);
+  const instance = new Bot(env.BOT_TOKEN);
 
-  bot.command("start", async (ctx) => {
-    await ctx.reply(START_TEXT, { reply_markup: keyboard() });
+  instance.command("start", async (ctx) => {
+    await ctx.reply(START_TEXT, { reply_markup: keyboard });
     try {
       await ctx.api.setChatMenuButton(ctx.chat.id, {
         type: "web_app",
@@ -24,22 +29,31 @@ function getBot(env) {
         web_app: { url },
       });
     } catch (e) {
+      lastError = e.message;
       console.error("menu button:", e.message);
     }
   });
 
-  bot.command("app", (ctx) => ctx.reply("Приложение батальона:", { reply_markup: keyboard() }));
+  instance.command("app", (ctx) =>
+    ctx.reply("Приложение батальона:", { reply_markup: keyboard }));
 
-  // A thrown handler would make the Worker answer 5xx and Telegram would retry
-  // the same update forever; log instead.
-  bot.catch((err) => console.error("bot error:", err.error?.message ?? err.message));
+  instance.catch((err) => {
+    lastError = err.error?.message ?? err.message;
+    console.error("bot error:", lastError);
+  });
 
+  // grammY >= 1.20 refuses to run handleUpdate() until bot info is loaded
+  // ("Bot not initialized!"), so this await is what makes the bot answer.
+  await instance.init();
+
+  bot = instance;
   return bot;
 }
 
 export default {
   async fetch(request, env, ctx) {
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const path = url.pathname;
 
     if (path === "/healthz") return new Response("ok");
 
@@ -60,10 +74,22 @@ export default {
       return new Response("bad json", { status: 400 });
     }
 
+    // Telegram retries forever on 5xx, so always answer 200 and log instead.
+    let thrown = null;
+    lastError = null;
     try {
-      await getBot(env).handleUpdate(update, ctx.waitUntil.bind(ctx));
+      const b = await getBot(env);
+      await b.handleUpdate(update);
     } catch (e) {
-      console.error("handleUpdate failed:", e?.message);
+      thrown = e?.error?.message ?? e?.message ?? String(e);
+      console.error("handleUpdate failed:", thrown);
+    }
+
+    if (url.searchParams.get("debug") === "1") {
+      return new Response(
+        JSON.stringify({ ok: !thrown && !lastError, thrown, handler: lastError }),
+        { headers: { "content-type": "application/json" } },
+      );
     }
     return new Response("ok");
   },

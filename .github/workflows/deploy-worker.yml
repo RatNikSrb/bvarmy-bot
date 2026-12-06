@@ -82,3 +82,20 @@ jobs:
           echo "healthz: $(curl -s -m 30 -o /dev/null -w '%{http_code}' $U/healthz)"
           echo "root:    $(curl -s -m 30 -o /dev/null -w '%{http_code}' $U/)"
           echo "no-secret POST /webhook (must be 403): $(curl -s -m 30 -o /dev/null -w '%{http_code}' -X POST $U/webhook -H 'Content-Type: application/json' -d '{}')"
+      - name: Self-test handler with a synthetic /start
+        run: |
+          U="${{ steps.url.outputs.url }}"
+          cat > /tmp/update.json <<'JSON'
+          {"update_id":999001,"message":{"message_id":1,"date":1700000000,"chat":{"id":1,"type":"private"},"from":{"id":1,"is_bot":false,"first_name":"selftest","username":"selftest"},"text":"/start","entities":[{"type":"bot_command","offset":0,"length":6}]}}
+          JSON
+          R=$(curl -s -m 30 -X POST "$U/webhook?debug=1" \
+            -H 'Content-Type: application/json' \
+            -H "x-telegram-bot-api-secret-token: $WEBHOOK_SECRET" \
+            --data @/tmp/update.json)
+          echo "handler result: $R"
+          test -n "$R" || { echo "::error::worker returned no debug body"; exit 1; }
+          case "$R" in
+            *"Bot not initialized"*)
+              echo "::error::handleUpdate called before bot.init() — grammY refuses to run"; exit 1;;
+          esac
+          echo "Expected: ok=false with 'chat not found' (fake chat id 1) — that proves getMe and sendMessage both work."
