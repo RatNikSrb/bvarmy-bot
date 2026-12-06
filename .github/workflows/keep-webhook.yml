@@ -1,0 +1,26 @@
+name: Keep webhook healthy
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  heal:
+    runs-on: ubuntu-latest
+    env:
+      WORKER_URL: https://bvarmy-bot.bilibvlci.workers.dev
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+      WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+    steps:
+      - name: Re-point and verify webhook
+        run: |
+          echo "worker: $(curl -s -m 30 -o /dev/null -w '%{http_code}' $WORKER_URL/healthz)"
+          curl -s -X POST "https://api.telegram.org/bot$BOT_TOKEN/setWebhook" \
+            -d "url=$WORKER_URL/webhook" \
+            --data-urlencode "secret_token=$WEBHOOK_SECRET" | jq -c '{ok, description}'
+          I=$(curl -s "https://api.telegram.org/bot$BOT_TOKEN/getWebhookInfo")
+          echo "$I" | jq -c '.result | {url, pending_update_count, last_error_message}'
+          echo "$I" | jq -e --arg u "$WORKER_URL/webhook" \
+            '.result.url == $u and .result.pending_update_count < 50' >/dev/null \
+            || echo "::warning::webhook looks wrong: $(echo "$I" | jq -r '.result | "\(.url) pending=\(.pending_update_count) err=\(.last_error_message)"')"
