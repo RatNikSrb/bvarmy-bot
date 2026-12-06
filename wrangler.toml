@@ -1,6 +1,7 @@
 name = "bvarmy-bot"
 main = "worker.js"
 compatibility_date = "2026-06-01"
+workers_dev = true
 
 [vars]
 MINIAPP_URL = "https://ratniksrb.github.io/bvarmy-app/"

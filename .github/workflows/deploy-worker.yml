@@ -28,6 +28,13 @@ jobs:
           node-version: 20
       - name: Install
         run: npm install --no-audit --no-fund
+      - name: Register workers.dev subdomain
+        run: |
+          curl -s -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data '{"subdomain":"bilibvlci"}' \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" \
+            | jq -c '{success, errors}'
       - name: Deploy worker
         shell: bash -e -o pipefail {0}
         run: npx wrangler deploy 2>&1 | tee deploy.log
